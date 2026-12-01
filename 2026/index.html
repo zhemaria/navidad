@@ -74,17 +74,15 @@
   footer.pie{font:.8rem system-ui,sans-serif;opacity:.85;text-align:center}
   footer.pie a{color:#fff}
   .boton.recorrido{margin-top:.2rem}
-  .texto-barra{display:none;grid-column:1 / -1;margin:0;font-size:1rem;line-height:1.45;text-align:center;max-width:36rem}
-  .texto-lado{display:none}
-  @media (min-width:1000px) and (min-aspect-ratio:4/3){
-    .texto-lado{display:block;position:absolute;z-index:2;top:50%;transform:translateY(-50%);
-      right:clamp(1rem,3vw,3rem);width:clamp(14rem,calc(50vw - 28dvh - 4rem),24rem);
-      background:var(--panel);border:1px solid rgba(243,210,122,.7);border-radius:1rem;
-      padding:1.2rem 1.4rem;box-shadow:0 10px 30px rgba(0,0,0,.45)}
-    .texto-lado h3{margin:0 0 .5rem;font-weight:normal;color:var(--dorado);font-size:1.3rem}
-    .texto-lado p{margin:0;font-size:1.12rem;line-height:1.6}
-  }
-  @media not all and (min-width:1000px) and (min-aspect-ratio:4/3){ .texto-barra{display:block} }
+  /* Texto de la tradición: al lado izquierdo de la imagen o dentro de la barra */
+  .texto-barra{display:none;margin:0;font-size:1rem;line-height:1.45;text-align:center;max-width:36rem}
+  .texto-lado{display:none;position:absolute;z-index:2;
+    background:var(--panel);border:1px solid rgba(243,210,122,.7);border-radius:1rem;
+    padding:1.1rem 1.3rem;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+  .texto-lado h3{margin:0 0 .5rem;font-weight:normal;color:var(--dorado);font-size:1.3rem}
+  .texto-lado p{margin:0;font-size:1.12rem;line-height:1.6}
+  #escena.al-lado .texto-lado{display:block}
+  #escena:not(.al-lado) .texto-barra{display:block}
 
   /* ---------- Bola que hace zoom ---------- */
   .bola-volando{position:fixed;z-index:20;pointer-events:none;will-change:transform,opacity;object-fit:contain}
@@ -108,8 +106,15 @@
     background:rgba(74,6,17,.85);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
     border:1px solid rgba(243,210,122,.6);border-radius:999px;padding:.45rem .6rem;width:max-content;max-width:calc(100% - 1.5rem)
   }
-  #btn-volver{position:absolute;z-index:2;top:max(.75rem,env(safe-area-inset-top));left:max(.75rem,env(safe-area-inset-left));
-    box-shadow:0 4px 14px rgba(0,0,0,.45)}
+  .acciones{display:flex;gap:.5rem;align-items:center;justify-content:center}
+  /* Botón con ícono de casa y su etiqueta emergente */
+  .icono{position:relative;padding:.55rem;display:inline-grid;place-items:center}
+  .icono svg{width:26px;height:26px;display:block}
+  .icono::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%) translateY(4px);
+    background:var(--panel);color:#fff;border:1px solid var(--dorado);border-radius:999px;padding:.3rem .75rem;
+    font:600 .9rem/1.2 system-ui,sans-serif;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s, transform .2s}
+  .icono:focus-visible::after{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media (hover:hover){ .icono:hover::after{opacity:1;transform:translateX(-50%) translateY(0)} }
   .barra h2{margin:0 .5rem;font-weight:normal;font-size:clamp(1rem,2.4vw,1.35rem);color:var(--dorado);text-align:center}
   .boton{
     font:600 1rem/1 system-ui,sans-serif;color:#fff;background:var(--verde);border:1px solid var(--dorado);
@@ -135,13 +140,14 @@
 
   /* Pantallas bajas (móvil acostado) */
   @media (max-height:520px){ .instruccion{display:none} .arbol{height:82dvh} h1{font-size:1.1rem} footer.pie{display:none} }
-  @media not all and (min-width:1000px) and (min-aspect-ratio:4/3){
-    #escena figure{padding:calc(4.2rem + env(safe-area-inset-top)) 0 calc(var(--barra-h,7rem) + 1.2rem + env(safe-area-inset-bottom))}
-    .barra{display:grid;grid-template-columns:auto 1fr auto;border-radius:1rem;width:min(40rem, calc(100% - 1.5rem));gap:.45rem .4rem}
-    .barra h2{margin:0;font-size:1.05rem}
-    #btn-musica,#btn-detener{grid-column:1 / -1}
-    .texto-barra{font-size:.95rem;line-height:1.45;justify-self:center}
-    #avisos{top:calc(4.2rem + env(safe-area-inset-top))}
+  /* Cuando el texto va en la barra (tableta, celular, pantallas estrechas) */
+  #escena:not(.al-lado) .barra{display:grid;grid-template-columns:auto 1fr auto;border-radius:1rem;width:min(40rem, calc(100% - 1.5rem));gap:.45rem .4rem}
+  #escena:not(.al-lado) .barra h2{margin:0;font-size:1.05rem}
+  #escena:not(.al-lado) .texto-barra,#escena:not(.al-lado) .acciones{grid-column:1 / -1}
+  #escena:not(.al-lado) .texto-barra{font-size:.95rem;justify-self:center}
+  #escena:not(.al-lado) #btn-musica,#escena:not(.al-lado) #btn-detener{flex:1}
+  #escena:not(.al-lado) figure{padding-bottom:calc(var(--barra-h,7rem) + 1.2rem + env(safe-area-inset-bottom))}
+  @media (max-width:600px){
     .etiqueta{font-size:.8rem}
   }
 
@@ -178,10 +184,14 @@
     <h2 id="titulo-escena">Nacimiento</h2>
     <button class="boton" id="btn-siguiente" type="button" aria-label="País siguiente"><span aria-hidden="true">›</span></button>
     <p class="texto-barra" id="texto-barra"></p>
-    <button class="boton" id="btn-musica" type="button" aria-pressed="true">Pausar música</button>
-    <button class="boton" id="btn-detener" type="button" hidden>Detener recorrido</button>
+    <div class="acciones">
+      <button class="boton" id="btn-musica" type="button" aria-pressed="true">Pausar música</button>
+      <button class="boton" id="btn-detener" type="button" hidden>Detener recorrido</button>
+      <button class="boton principal icono" id="btn-volver" type="button" aria-label="Volver al árbol" data-tip="Volver al árbol">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 11.2 12 3.5l9 7.7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 9.8V20h5v-5.5h3V20h5V9.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
   </div>
-  <button class="boton principal" id="btn-volver" type="button"><span aria-hidden="true">← </span>Volver al árbol</button>
 </section>
 
 <div id="avisos" aria-live="polite" aria-atomic="false"></div>
@@ -357,7 +367,7 @@ function prepararEscena(p){
   imgEscena.alt = `Nacimiento con la vestimenta y el paisaje típicos de ${p.nombre}.`;
   $('#reserva-escena').textContent = `La escena del nacimiento de ${p.nombre} está en preparación. Mientras tanto, disfruta su música navideña.`;
   difuso.style.backgroundImage = `url("${p.id}.webp")`;
-  imgEscena.onerror = ()=>{ escena.classList.add('sin-imagen'); difuso.style.backgroundImage='none'; };
+  imgEscena.onerror = ()=>{ escena.classList.add('sin-imagen'); difuso.style.backgroundImage='none'; colocarTexto(); };
   imgEscena.src = p.id + '.webp';
   // El texto se anuncia al lector de pantalla con el título
   $('#anuncio').textContent = `${p.nombre}. ${p.texto || ''}`;
@@ -366,7 +376,30 @@ function prepararEscena(p){
 // La imagen deja libre el espacio que ocupa la barra inferior
 new ResizeObserver(([e])=>{
   escena.style.setProperty('--barra-h', e.target.offsetHeight + 'px');
+  colocarTexto();
 }).observe(document.querySelector('.barra'));
+
+/* El texto se coloca pegado al lado izquierdo de la imagen, a la altura de su parte superior.
+   Si no cabe (pantallas estrechas), pasa a la barra inferior. */
+const PROPORCION = 768/1376;            // ancho/alto de las escenas
+const lado = document.querySelector('.texto-lado');
+function colocarTexto(){
+  if (escena.hidden) return;
+  // ancho que tendrá la imagen con la barra en una sola línea (~ 6rem de márgenes)
+  const anchoImg = Math.min(innerWidth - 16, (innerHeight - 96) * PROPORCION);
+  const libre = (innerWidth - anchoImg) / 2 - 40;
+  const cabe = !escena.classList.contains('sin-imagen') && innerWidth >= 900 && libre >= 230;
+  escena.classList.toggle('al-lado', cabe);
+  if (!cabe) return;
+  const r = imgEscena.getBoundingClientRect();
+  const izq = r.width ? r.left : (innerWidth - anchoImg) / 2;
+  const ancho = Math.min(384, izq - 40);
+  lado.style.width = ancho + 'px';
+  lado.style.left = (izq - ancho - 20) + 'px';
+  lado.style.top = ((r.height ? r.top : 8) + 16) + 'px';
+}
+addEventListener('resize', colocarTexto);
+imgEscena.addEventListener('load', colocarTexto);
 
 function abrir(i, boton){
   if (transicionando) return;
@@ -399,6 +432,7 @@ function abrir(i, boton){
 
   // 3) aparece el fondo (protagonista)
   escena.hidden = false; escena.style.display='block';
+  colocarTexto();
   setTimeout(()=>{ escena.classList.add('visible'); }, reducido ? 0 : 950);
   setTimeout(()=>{ transicionando = false; (recorrido ? $('#btn-detener') : btnVolver).focus({preventScroll:true}); }, reducido ? 50 : 1500);
 }
