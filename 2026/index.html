@@ -92,6 +92,8 @@
   #escena.visible{opacity:1}
   #escena .difuso{position:absolute;inset:-40px;background-size:cover;background-position:center;
     filter:blur(28px) brightness(.55);transform:scale(1.1)}
+  /* Tinte con los colores de la bandera del país */
+  #escena .tinte{position:absolute;inset:0;background:var(--tinte,none);opacity:.5;transition:opacity .6s ease}
   #escena figure{position:absolute;inset:0;margin:0;display:flex;align-items:center;justify-content:center;
     padding:.5rem .5rem calc(var(--barra-h,4.5rem) + 1.6rem + env(safe-area-inset-bottom))}
   #escena figure img{max-width:100%;max-height:100%;width:auto;height:100%;object-fit:contain;
@@ -174,6 +176,7 @@
 
 <section id="escena" role="dialog" aria-modal="true" aria-labelledby="titulo-escena" hidden>
   <div class="difuso" aria-hidden="true"></div>
+  <div class="tinte" aria-hidden="true"></div>
   <figure>
     <img id="img-escena" alt="">
     <div class="reserva-escena" id="reserva-escena"></div>
@@ -207,14 +210,14 @@
    ========================================================= */
 const PAISES = [
   // fila 1
-  {id:'mex', nombre:'México',               x:41,  y:25, colores:'#006847,#fff,#ce1126',
+  {id:'mex', nombre:'México',               x:41,  y:25, colores:'#006847,#fff,#ce1126', franjas:'verticales',
      texto:'Del 16 al 24 de diciembre se celebran las posadas, que recuerdan a María y José buscando alojamiento. Se cantan letanías, se rompen piñatas y se comparte ponche de frutas.'},
   {id:'cub', nombre:'Cuba',                 x:56,  y:25, colores:'#002a8f,#fff,#cf142b',
      texto:'La Nochebuena reúne a la familia alrededor del cerdo asado, el congrí y la yuca con mojo. En Remedios, las parrandas llenan esa noche de carrozas, música y fuegos artificiales.'},
   // fila 2
   {id:'arg', nombre:'Argentina',            x:33,  y:39, colores:'#74acdf,#fff,#74acdf',
      texto:'La Navidad llega en pleno verano, por eso la cena suele ser al aire libre, con vitel toné y pan dulce. A la medianoche se brinda y el cielo se llena de fuegos artificiales.'},
-  {id:'col', nombre:'Colombia',             x:48,  y:38, colores:'#fcd116,#003893,#ce1126',
+  {id:'col', nombre:'Colombia',             x:48,  y:38, colores:'#fcd116,#003893,#ce1126', ancha:true,
      texto:'El 7 de diciembre, la Noche de las Velitas abre la temporada. Del 16 al 24 las familias rezan la novena de aguinaldos y comparten buñuelos y natilla.'},
   {id:'esp', nombre:'España',               x:62,  y:39, colores:'#aa151b,#f1bf00,#aa151b',
      texto:'El 22 de diciembre todo el país sigue el sorteo de la Lotería de Navidad. Los belenes adornan casas y plazas, y los Reyes Magos traen los regalos la noche del 5 de enero.'},
@@ -223,14 +226,14 @@ const PAISES = [
      texto:'Las parrandas recorren las casas de noche con cuatro, güiro y aguinaldos. No faltan el pernil, los pasteles y el coquito, y la fiesta sigue hasta enero con las Octavitas.'},
   {id:'ven', nombre:'Venezuela',            x:41,  y:52, colores:'#ffcc00,#00247d,#cf142b',
      texto:'Las hallacas, envueltas en hoja de plátano, son el plato estrella y se preparan en familia. Se cantan gaitas y aguinaldos, y en Caracas es tradición ir patinando a las misas de aguinaldo.'},
-  {id:'chi', nombre:'Chile',                x:55,  y:53, colores:'#fff,#d52b1e,#0039a6',
+  {id:'chi', nombre:'Chile',                x:55,  y:53, colores:'#0039a6,#fff,#d52b1e',
      texto:'El Viejito Pascuero trae los regalos. En la mesa no faltan el pan de pascua y la cola de mono, una bebida de leche, café, canela y aguardiente que se sirve bien fría.'},
   {id:'dom', nombre:'República Dominicana', x:68,  y:52, colores:'#002d62,#fff,#ce1126',
      texto:'La cena de Nochebuena lleva cerdo asado, moro de guandules y pasteles en hoja. En familias y oficinas se juega al «angelito», un intercambio secreto de regalos.'},
   // fila 4
-  {id:'per', nombre:'Perú',                 x:22,  y:66, colores:'#d91023,#fff,#d91023',
+  {id:'per', nombre:'Perú',                 x:22,  y:66, colores:'#d91023,#fff,#d91023', franjas:'verticales',
      texto:'En Nochebuena se brinda con chocolate caliente y panetón, aunque sea verano. En Cusco, el 24 de diciembre, la feria del Santurantikuy vende figuras artesanales para el nacimiento.'},
-  {id:'ecu', nombre:'Ecuador',              x:37,  y:67, colores:'#ffdd00,#034ea2,#ed1c24',
+  {id:'ecu', nombre:'Ecuador',              x:37,  y:67, colores:'#ffdd00,#034ea2,#ed1c24', ancha:true,
      texto:'En Cuenca, el 24 de diciembre se celebra el Pase del Niño Viajero, un gran desfile con niños disfrazados, carros alegóricos y música. En las casas se comparten pristiños con miel.'},
   {id:'hon', nombre:'Honduras',             x:52,  y:66, colores:'#0073cf,#fff,#0073cf',
      texto:'En Nochebuena las familias preparan nacatamales y torrejas. A la medianoche se encienden cohetes y todos se abrazan para desearse feliz Navidad.'},
@@ -367,7 +370,13 @@ function prepararEscena(p){
   imgEscena.alt = `Nacimiento con la vestimenta y el paisaje típicos de ${p.nombre}.`;
   $('#reserva-escena').textContent = `La escena del nacimiento de ${p.nombre} está en preparación. Mientras tanto, disfruta su música navideña.`;
   difuso.style.backgroundImage = `url("${p.id}.webp")`;
-  imgEscena.onerror = ()=>{ escena.classList.add('sin-imagen'); difuso.style.backgroundImage='none'; colocarTexto(); };
+  const [c1,c2,c3] = p.colores.split(',');
+  // Colombia y Ecuador: la franja amarilla ocupa la mitad de la bandera
+  const paradas = p.ancha ? `${c1} 0%, ${c1} 38%, ${c2} 66%, ${c3} 88%, ${c3} 100%`
+                          : `${c1} 0%, ${c1} 18%, ${c2} 50%, ${c3} 82%, ${c3} 100%`;
+  escena.style.setProperty('--tinte', `linear-gradient(${p.franjas === 'verticales' ? '90deg' : '180deg'}, ${paradas})`);
+  difuso.style.backgroundColor = '';
+  imgEscena.onerror = ()=>{ escena.classList.add('sin-imagen'); difuso.style.backgroundImage='none'; difuso.style.backgroundColor='#2a1418'; colocarTexto(); };
   imgEscena.src = p.id + '.webp';
   // El texto se anuncia al lector de pantalla con el título
   $('#anuncio').textContent = `${p.nombre}. ${p.texto || ''}`;
