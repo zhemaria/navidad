@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Árbol de Navidad de nuestros pueblos · 2026</title>
+<meta name="description" content="Árbol de Navidad interactivo: cada esfera es un país. Tócala para ver su nacimiento y escuchar su música navideña.">
+<meta name="theme-color" content="#0b1530">
+<link rel="preload" as="image" href="arbol.webp">
+<style>
+  :root{
+    --noche-1:#0b1530; --noche-2:#14244d; --dorado:#f3d27a; --dorado-osc:#5C3900;
+    --texto:#fff8e8; --sombra:rgba(0,0,0,.55);
+    --dur-zoom:1500ms;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    font-family: Georgia, "Times New Roman", serif;
+    color:var(--texto);
+    background:
+      radial-gradient(ellipse 60% 50% at 50% 55%, rgba(255,214,140,.16), transparent 70%),
+      linear-gradient(180deg,var(--noche-1) 0%,var(--noche-2) 60%,#1d2f5c 100%);
+    min-height:100dvh; overflow:hidden;
+  }
+  #nieve{position:fixed;inset:0;pointer-events:none;z-index:0}
+  .salto{position:absolute;left:-999px;top:0;background:#fff;color:#000;padding:.5rem 1rem;z-index:99}
+  .salto:focus{left:1rem;top:1rem}
+
+  /* ---------- Vista del árbol ---------- */
+  #vista-arbol{
+    position:relative;z-index:1;height:100dvh;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;padding:1rem .75rem;gap:.4rem;
+    transition:opacity .7s ease, transform .7s ease;
+  }
+  #vista-arbol.oculta{opacity:0;transform:scale(.96);pointer-events:none}
+  h1{margin:0;font-weight:normal;font-size:clamp(1.35rem,3.6vw,2.4rem);letter-spacing:.02em;
+     text-align:center;color:var(--dorado);text-shadow:0 2px 10px var(--sombra)}
+  .instruccion{margin:0;font-size:clamp(.95rem,2vw,1.15rem);text-align:center;opacity:.95}
+  .arbol{
+    position:relative;
+    /* el árbol ocupa la altura disponible sin desbordar el ancho */
+    height:min(78dvh, calc(92vw * 621 / 454));
+    aspect-ratio:454/621;
+    filter:drop-shadow(0 20px 40px rgba(0,0,0,.45));
+  }
+  .arbol > img.fondo-arbol{width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none}
+  .bola{
+    position:absolute;transform:translate(-50%,-50%);
+    width:var(--w,10.5%);aspect-ratio:1/1;padding:0;border:0;background:none;cursor:pointer;
+    border-radius:50%;-webkit-tap-highlight-color:transparent;
+    animation:mecer 5s ease-in-out infinite;animation-delay:var(--retraso,0s);
+    transform-origin:50% 0;
+  }
+  .bola img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;
+            filter:drop-shadow(0 3px 4px rgba(0,0,0,.5));transition:transform .25s ease, filter .25s ease}
+  .bola:hover img,.bola:focus-visible img{transform:scale(1.18);filter:drop-shadow(0 0 10px rgba(255,230,150,.9))}
+  .bola:focus-visible{outline:3px solid var(--dorado);outline-offset:3px}
+  /* Esfera de reserva (si falta la imagen de la bola) */
+  .bola .reserva{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;
+    background:var(--bandera);box-shadow:inset -6px -8px 14px rgba(0,0,0,.35), inset 5px 6px 10px rgba(255,255,255,.45), 0 3px 5px rgba(0,0,0,.5);
+    font:bold clamp(.55rem,1.4vw,.8rem) system-ui,sans-serif;color:#111;text-shadow:0 0 3px #fff}
+  /* Etiqueta discreta */
+  .etiqueta{
+    position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%) translateY(4px);
+    background:rgba(11,21,48,.92);color:#fff;border:1px solid var(--dorado);border-radius:999px;
+    padding:.2rem .7rem;font:600 .9rem/1.3 system-ui,sans-serif;white-space:nowrap;
+    opacity:0;pointer-events:none;transition:opacity .2s ease, transform .2s ease;z-index:5
+  }
+  .bola:hover .etiqueta,.bola:focus-visible .etiqueta{opacity:1;transform:translateX(-50%) translateY(0)}
+  @keyframes mecer{0%,100%{rotate:-3deg}50%{rotate:3deg}}
+  footer.pie{font:.8rem system-ui,sans-serif;opacity:.8;text-align:center}
+
+  /* ---------- Bola que hace zoom ---------- */
+  .bola-volando{position:fixed;z-index:20;pointer-events:none;will-change:transform,opacity;object-fit:contain}
+
+  /* ---------- Escena del nacimiento ---------- */
+  #escena{position:fixed;inset:0;z-index:10;display:none;opacity:0;transition:opacity .9s ease}
+  #escena.visible{opacity:1}
+  #escena .difuso{position:absolute;inset:-40px;background-size:cover;background-position:center;
+    filter:blur(28px) brightness(.55);transform:scale(1.1)}
+  #escena figure{position:absolute;inset:0;margin:0;display:flex;align-items:center;justify-content:center;
+    padding:.5rem .5rem calc(5.2rem + env(safe-area-inset-bottom))}
+  #escena figure img{max-width:100%;max-height:100%;width:auto;height:100%;object-fit:contain;
+    box-shadow:0 0 60px rgba(0,0,0,.6)}
+  #escena .reserva-escena{display:none;max-width:34rem;margin:1rem;padding:2rem;text-align:center;
+    background:rgba(11,21,48,.85);border:1px solid var(--dorado);border-radius:1rem;font-size:1.2rem;line-height:1.5}
+  #escena.sin-imagen figure img{display:none}
+  #escena.sin-imagen .reserva-escena{display:block}
+  .barra{
+    position:absolute;left:50%;bottom:max(1rem,env(safe-area-inset-bottom));transform:translateX(-50%);
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.5rem;
+    background:rgba(11,21,48,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    border:1px solid rgba(243,210,122,.6);border-radius:999px;padding:.45rem .6rem;width:max-content;max-width:calc(100% - 1.5rem)
+  }
+  #btn-volver{position:absolute;z-index:2;top:max(.75rem,env(safe-area-inset-top));left:max(.75rem,env(safe-area-inset-left));
+    box-shadow:0 4px 14px rgba(0,0,0,.45)}
+  .barra h2{margin:0 .5rem;font-weight:normal;font-size:clamp(1rem,2.4vw,1.35rem);color:var(--dorado);text-align:center}
+  .boton{
+    font:600 1rem/1 system-ui,sans-serif;color:#fff;background:#24386e;border:1px solid var(--dorado);
+    border-radius:999px;padding:.7rem 1rem;min-height:44px;min-width:44px;cursor:pointer
+  }
+  .boton:hover{background:#30498c}
+  .boton:disabled{opacity:.7;cursor:default;background:#24386e}
+  .boton:focus-visible{outline:3px solid var(--dorado);outline-offset:2px}
+  .boton.principal{background:var(--dorado);color:#1b1300;border-color:var(--dorado)}
+  .boton.principal:hover{background:#ffe39a}
+  .solo-lector{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+  /* ---------- Avisos no intrusivos ---------- */
+  #avisos{position:fixed;top:max(.75rem,env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+    z-index:40;display:flex;flex-direction:column;gap:.4rem;align-items:center;pointer-events:none;width:max-content;max-width:92vw}
+  .aviso{background:rgba(11,21,48,.94);color:#fff;border:1px solid var(--dorado);border-radius:.8rem;
+    padding:.55rem .9rem;font:500 .95rem/1.35 system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.4);
+    animation:entra .3s ease both;pointer-events:auto;display:flex;gap:.6rem;align-items:center}
+  .aviso button{font:inherit;font-weight:700;background:var(--dorado);color:#1b1300;border:0;border-radius:.5rem;padding:.35rem .7rem;cursor:pointer}
+  .aviso.sale{animation:sale .35s ease both}
+  @keyframes entra{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+  @keyframes sale{to{opacity:0;transform:translateY(-8px)}}
+
+  /* Pantallas bajas (móvil acostado) */
+  @media (max-height:520px){ .instruccion{display:none} .arbol{height:82dvh} h1{font-size:1.1rem} footer.pie{display:none} }
+  @media (max-width:600px){
+    #escena figure{padding:calc(4.2rem + env(safe-area-inset-top)) 0 calc(7.4rem + env(safe-area-inset-bottom))}
+    .barra{display:grid;grid-template-columns:auto 1fr auto;border-radius:1rem;width:calc(100% - 1.5rem);gap:.45rem .4rem}
+    .barra h2{margin:0;font-size:1.05rem}
+    #btn-musica{grid-column:1 / -1}
+    #avisos{top:calc(4.2rem + env(safe-area-inset-top))}
+    .etiqueta{font-size:.8rem}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .bola{animation:none}
+    #vista-arbol,#escena{transition-duration:.01ms}
+    .bola img{transition:none}
+  }
+</style>
+</head>
+<body>
+<a class="salto" href="#arbol">Ir al árbol</a>
+<canvas id="nieve" aria-hidden="true"></canvas>
+
+<main id="vista-arbol">
+  <h1>Árbol de Navidad de nuestros pueblos</h1>
+  <p class="instruccion">Toca una esfera para visitar el nacimiento de cada país y escuchar su música.</p>
+  <div class="arbol" id="arbol" role="group" aria-label="Árbol de Navidad: cada esfera es un país">
+    <img class="fondo-arbol" src="arbol.webp" alt="" width="454" height="621">
+  </div>
+  <footer class="pie">Navidad 2026</footer>
+</main>
+
+<section id="escena" role="dialog" aria-modal="true" aria-labelledby="titulo-escena" hidden>
+  <div class="difuso" aria-hidden="true"></div>
+  <figure>
+    <img id="img-escena" alt="">
+    <div class="reserva-escena" id="reserva-escena"></div>
+  </figure>
+  <div class="barra">
+    <button class="boton" id="btn-anterior" type="button" aria-label="País anterior"><span aria-hidden="true">‹</span></button>
+    <h2 id="titulo-escena">Nacimiento</h2>
+    <button class="boton" id="btn-siguiente" type="button" aria-label="País siguiente"><span aria-hidden="true">›</span></button>
+    <button class="boton" id="btn-musica" type="button" aria-pressed="true">Pausar música</button>
+  </div>
+  <button class="boton principal" id="btn-volver" type="button"><span aria-hidden="true">← </span>Volver al árbol</button>
+</section>
+
+<div id="avisos" aria-live="polite" aria-atomic="false"></div>
+
+<script>
+/* =========================================================
+   CONFIGURACIÓN: un renglón por país.
+   x, y = centro de la esfera sobre el árbol (en % del ancho/alto).
+   colores = franjas de la bandera, solo para la esfera de reserva.
+   Para añadir un país: subir xxx.webp (fondo), xxxb.webp (bola),
+   xxx.mp3 (música) y agregar su renglón aquí.
+   ========================================================= */
+const PAISES = [
+  // fila 1
+  {id:'mex', nombre:'México',               x:41,  y:25, colores:'#006847,#fff,#ce1126'},
+  {id:'cub', nombre:'Cuba',                 x:56,  y:25, colores:'#002a8f,#fff,#cf142b'},
+  // fila 2
+  {id:'arg', nombre:'Argentina',            x:33,  y:39, colores:'#74acdf,#fff,#74acdf'},
+  {id:'col', nombre:'Colombia',             x:48,  y:38, colores:'#fcd116,#003893,#ce1126'},
+  {id:'esp', nombre:'España',               x:62,  y:39, colores:'#aa151b,#f1bf00,#aa151b'},
+  // fila 3
+  {id:'pue', nombre:'Puerto Rico',          x:27,  y:53, colores:'#ed0000,#fff,#0050f0'},
+  {id:'ven', nombre:'Venezuela',            x:41,  y:52, colores:'#ffcc00,#00247d,#cf142b'},
+  {id:'chi', nombre:'Chile',                x:55,  y:53, colores:'#fff,#d52b1e,#0039a6'},
+  {id:'dom', nombre:'República Dominicana', x:68,  y:52, colores:'#002d62,#fff,#ce1126'},
+  // fila 4
+  {id:'per', nombre:'Perú',                 x:22,  y:66, colores:'#d91023,#fff,#d91023'},
+  {id:'ecu', nombre:'Ecuador',              x:37,  y:67, colores:'#ffdd00,#034ea2,#ed1c24'},
+  {id:'hon', nombre:'Honduras',             x:52,  y:66, colores:'#0073cf,#fff,#0073cf'},
+  {id:'uru', nombre:'Uruguay',              x:67,  y:67, colores:'#fff,#0038a8,#fff'},
+  // fila 5
+  {id:'pan', nombre:'Panamá',               x:24,  y:79, colores:'#fff,#d21034,#005293'},
+  {id:'bol', nombre:'Bolivia',              x:39,  y:80, colores:'#d52b1e,#f9e300,#007934'},
+  {id:'par', nombre:'Paraguay',             x:55,  y:79, colores:'#d52b1e,#fff,#0038a8'},
+  {id:'usa', nombre:'Estados Unidos',       x:70,  y:80, colores:'#b22234,#fff,#3c3b6e'},
+];
+
+const $ = s => document.querySelector(s);
+const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const vistaArbol = $('#vista-arbol'), arbol = $('#arbol'), escena = $('#escena');
+const imgEscena = $('#img-escena'), difuso = escena.querySelector('.difuso');
+const btnMusica = $('#btn-musica'), btnVolver = $('#btn-volver');
+let actual = -1, bolaOrigen = null, transicionando = false;
+
+/* ---------- Avisos dentro de la página ---------- */
+function aviso(texto, {duracion=4000, accion=null, clave=null}={}){
+  if (clave) document.querySelectorAll(`.aviso[data-clave="${clave}"]`).forEach(quitarAviso);
+  const a = document.createElement('div'); a.className='aviso'; if (clave) a.dataset.clave=clave;
+  const t = document.createElement('span'); t.textContent = texto; a.append(t);
+  if (accion){ const b=document.createElement('button'); b.type='button'; b.textContent=accion.texto;
+    b.onclick=()=>{ accion.fn(); quitarAviso(a); }; a.append(b); }
+  $('#avisos').append(a);
+  if (duracion) setTimeout(()=>quitarAviso(a), duracion);
+  return a;
+}
+function quitarAviso(a){ if(!a.isConnected) return; a.classList.add('sale'); setTimeout(()=>a.remove(),350); }
+function quitarAvisosDe(clave){ document.querySelectorAll(`.aviso[data-clave="${clave}"]`).forEach(quitarAviso); }
+
+/* ---------- Construir las esferas ---------- */
+PAISES.forEach((p,i)=>{
+  const b = document.createElement('button');
+  b.type='button'; b.className='bola'; b.dataset.indice=i;
+  b.setAttribute('aria-label', `${p.nombre}: ver su nacimiento y escuchar su música`);
+  b.style.left = p.x+'%'; b.style.top = p.y+'%';
+  b.style.setProperty('--retraso', (-(i*0.37)%5)+'s');
+  const img = new Image(); img.alt=''; img.src = p.id+'b.webp'; img.decoding='async';
+  img.onerror = () => { // esfera de reserva con los colores de la bandera
+    const c = p.colores.split(',');
+    const r = document.createElement('span'); r.className='reserva'; r.setAttribute('aria-hidden','true');
+    r.style.setProperty('--bandera', `linear-gradient(90deg, ${c[0]} 0 33%, ${c[1]} 33% 67%, ${c[2]} 67%)`);
+    r.textContent = p.id.toUpperCase(); img.replaceWith(r);
+  };
+  const et = document.createElement('span'); et.className='etiqueta'; et.setAttribute('aria-hidden','true'); et.textContent=p.nombre;
+  b.append(img, et);
+  // Precarga de la escena al acercarse
+  const precargar = () => { if(!p._pre){ p._pre = new Image(); p._pre.src = p.id+'.webp'; } };
+  b.addEventListener('pointerenter', precargar); b.addEventListener('focus', precargar);
+  b.addEventListener('click', ()=> abrir(i, b));
+  arbol.append(b);
+});
+
+/* ---------- Audio ---------- */
+const audio = new Audio(); audio.preload='auto';
+let temporizadorCarga = null;
+function reproducir(p){
+  detenerMusica();
+  quitarAvisosDe('audio');
+  audio.src = p.id + '.mp3';
+  audio.currentTime = 0; audio.volume = 1;
+  clearTimeout(temporizadorCarga);
+  temporizadorCarga = setTimeout(()=>{ if (audio.paused || audio.readyState < 3)
+    aviso('Cargando la música…', {duracion:0, clave:'audio'}); }, 1200);
+  const promesa = audio.play();
+  if (promesa) promesa.catch(err=>{
+    if (err.name === 'NotAllowedError'){
+      clearTimeout(temporizadorCarga); quitarAvisosDe('audio');
+      aviso('El navegador pausó la música.', {duracion:0, clave:'audio',
+        accion:{texto:'Escuchar', fn:()=>audio.play().catch(()=>{})}});
+    }
+  });
+  actualizarBotonMusica();
+}
+function detenerMusica(){ audio.pause(); try{audio.currentTime=0}catch(e){} }
+function desvanecerMusica(ms=700){
+  const v0 = audio.volume, t0 = performance.now();
+  (function paso(t){ const k = Math.min(1,(t-t0)/ms); audio.volume = v0*(1-k);
+    if (k<1 && !audio.paused) requestAnimationFrame(paso); else { detenerMusica(); audio.volume=1; } })(t0);
+}
+audio.addEventListener('playing', ()=>{ clearTimeout(temporizadorCarga); quitarAvisosDe('audio'); actualizarBotonMusica(); });
+audio.addEventListener('pause', actualizarBotonMusica);
+audio.addEventListener('ended', actualizarBotonMusica);
+audio.addEventListener('error', ()=>{
+  if (!audio.getAttribute('src')) return;
+  clearTimeout(temporizadorCarga); quitarAvisosDe('audio');
+  if (actual>=0) aviso(`La música de ${PAISES[actual].nombre} no está disponible por ahora.`, {clave:'audio', duracion:5000});
+  actualizarBotonMusica(true);
+});
+function actualizarBotonMusica(sinAudio=false){
+  if (sinAudio === true || audio.error){ btnMusica.disabled = true; btnMusica.textContent='Sin música'; btnMusica.setAttribute('aria-pressed','false'); return; }
+  btnMusica.disabled = false;
+  const sonando = !audio.paused && !audio.ended;
+  btnMusica.textContent = sonando ? 'Pausar música' : (audio.ended ? 'Repetir música' : 'Escuchar música');
+  btnMusica.setAttribute('aria-pressed', String(sonando));
+}
+btnMusica.addEventListener('click', ()=>{
+  if (!audio.paused && !audio.ended) audio.pause();
+  else { if (audio.ended) audio.currentTime = 0; audio.play().catch(()=>{}); }
+});
+
+/* ---------- Escena ---------- */
+function prepararEscena(p){
+  escena.classList.remove('sin-imagen');
+  $('#titulo-escena').textContent = `Nacimiento · ${p.nombre}`;
+  imgEscena.alt = `Nacimiento con la vestimenta y el paisaje típicos de ${p.nombre}.`;
+  $('#reserva-escena').textContent = `La escena del nacimiento de ${p.nombre} está en preparación. Mientras tanto, disfruta su música navideña.`;
+  difuso.style.backgroundImage = `url("${p.id}.webp")`;
+  imgEscena.onerror = ()=>{ escena.classList.add('sin-imagen'); difuso.style.backgroundImage='none'; };
+  imgEscena.src = p.id + '.webp';
+}
+
+function abrir(i, boton){
+  if (transicionando) return;
+  transicionando = true; actual = i; bolaOrigen = boton;
+  const p = PAISES[i];
+  reproducir(p);                // dentro del toque: permitido en iPhone/Android
+  prepararEscena(p);
+
+  // 1) el árbol se desvanece
+  vistaArbol.classList.add('oculta'); vistaArbol.setAttribute('aria-hidden','true'); vistaArbol.inert = true;
+
+  // 2) la bola vuela al centro y se agranda
+  const fuente = boton.querySelector('img');
+  const r = boton.getBoundingClientRect();
+  let volando = null;
+  if (!reducido && fuente && fuente.complete && fuente.naturalWidth){
+    volando = document.createElement('img'); volando.src = fuente.src; volando.alt=''; volando.className='bola-volando';
+    Object.assign(volando.style,{left:r.left+'px', top:r.top+'px', width:r.width+'px', height:r.height+'px'});
+    document.body.append(volando);
+    const dx = innerWidth/2 - (r.left + r.width/2), dy = innerHeight/2 - (r.top + r.height/2);
+    const escala = Math.max(innerWidth, innerHeight) * 1.6 / r.width;
+    volando.animate([
+      {transform:'translate(0,0) scale(1)', opacity:1},
+      {transform:`translate(${dx}px,${dy}px) scale(${escala*0.18})`, opacity:1, offset:.45},
+      {transform:`translate(${dx}px,${dy}px) scale(${escala*0.7})`, opacity:1, offset:.75},
+      {transform:`translate(${dx}px,${dy}px) scale(${escala})`, opacity:0}
+    ], {duration:1500, easing:'cubic-bezier(.5,0,.3,1)', fill:'forwards'})
+      .finished.then(()=>volando.remove());
+  }
+
+  // 3) aparece el fondo (protagonista)
+  escena.hidden = false; escena.style.display='block';
+  setTimeout(()=>{ escena.classList.add('visible'); }, reducido ? 0 : 950);
+  setTimeout(()=>{ transicionando = false; btnVolver.focus({preventScroll:true}); }, reducido ? 50 : 1500);
+}
+
+function cambiar(paso){
+  if (transicionando) return;
+  transicionando = true;
+  const i = (actual + paso + PAISES.length) % PAISES.length;
+  const p = PAISES[i];
+  actual = i; bolaOrigen = arbol.querySelector(`.bola[data-indice="${i}"]`);
+  reproducir(p);
+  escena.classList.remove('visible');
+  setTimeout(()=>{ prepararEscena(p); escena.classList.add('visible'); transicionando=false; }, reducido ? 0 : 500);
+}
+
+function volver(){
+  if (transicionando || escena.hidden) return;
+  transicionando = true;
+  desvanecerMusica(); quitarAvisosDe('audio');
+  escena.classList.remove('visible');
+  setTimeout(()=>{
+    escena.style.display='none'; escena.hidden = true;
+    vistaArbol.inert = false; vistaArbol.removeAttribute('aria-hidden'); vistaArbol.classList.remove('oculta');
+    if (bolaOrigen) bolaOrigen.focus({preventScroll:true});
+    transicionando = false;
+  }, reducido ? 0 : 800);
+}
+
+btnVolver.addEventListener('click', volver);
+$('#btn-anterior').addEventListener('click', ()=>cambiar(-1));
+$('#btn-siguiente').addEventListener('click', ()=>cambiar(1));
+document.addEventListener('keydown', e=>{
+  if (escena.hidden) return;
+  if (e.key==='Escape') volver();
+  else if (e.key==='ArrowRight') cambiar(1);
+  else if (e.key==='ArrowLeft') cambiar(-1);
+  else if (e.key==='Tab'){ // mantener el foco dentro de la escena
+    const f=[...escena.querySelectorAll('button:not([disabled])')]; if(!f.length) return;
+    if(e.shiftKey && document.activeElement===f[0]){ e.preventDefault(); f.at(-1).focus(); }
+    else if(!e.shiftKey && document.activeElement===f.at(-1)){ e.preventDefault(); f[0].focus(); }
+  }
+});
+
+/* ---------- Nieve suave (se omite si se pide menos movimiento) ---------- */
+(function nieve(){
+  const c = $('#nieve'), ctx = c.getContext('2d'); let copos=[], w, h;
+  function medir(){ w=c.width=innerWidth*devicePixelRatio; h=c.height=innerHeight*devicePixelRatio;
+    const n = Math.round(Math.min(140, innerWidth/9));
+    copos = Array.from({length:n},()=>({x:Math.random()*w,y:Math.random()*h,r:(Math.random()*2+0.6)*devicePixelRatio,
+      v:(Math.random()*.5+.25)*devicePixelRatio,d:Math.random()*Math.PI*2})); }
+  medir(); addEventListener('resize', medir);
+  function dibujar(){
+    ctx.clearRect(0,0,w,h); ctx.fillStyle='rgba(255,255,255,.75)';
+    for(const f of copos){ ctx.beginPath(); ctx.arc(f.x,f.y,f.r,0,7); ctx.fill();
+      if(!reducido){ f.y+=f.v; f.d+=.01; f.x+=Math.sin(f.d)*.3*devicePixelRatio; if(f.y>h){f.y=-5;f.x=Math.random()*w;} } }
+    if(!reducido && !document.hidden) requestAnimationFrame(dibujar);
+  }
+  dibujar(); document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && !reducido) dibujar(); });
+})();
+</script>
+</body>
+</html>
